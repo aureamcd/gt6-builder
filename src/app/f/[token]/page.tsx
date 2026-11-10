@@ -79,20 +79,10 @@ export default function PublicFormPage({ params }: { params: Promise<{ token: st
         if (dbData) {
           setSchema(dbData);
 
+          // Perguntas e seções sempre liberadas imediatamente (sem bloqueio por tempo de vídeo)
           const initialLocked: Record<string, boolean> = {};
-          dbData.sections?.forEach((sec: Section) => {
-            if (sec.unlock_at_seconds) {
-              initialLocked[sec.id] = true;
-            }
-            sec.questions?.forEach((q: Question) => {
-              if (q.type === 'MEDIA_VIDEO' && q.sub_question_template?.unlock_at_seconds) {
-                initialLocked[q.id] = true;
-              }
-            });
-          });
 
-          // Restaurar rascunho salvo localmente (respostas, seção atual e vídeos já desbloqueados)
-          let restoredLocked = initialLocked;
+          // Restaurar rascunho salvo localmente (respostas e seção atual)
           if (typeof window !== 'undefined') {
             try {
               const savedDraftRaw = localStorage.getItem(`gt6_draft_${dbData.id}`);
@@ -106,21 +96,13 @@ export default function PublicFormPage({ params }: { params: Promise<{ token: st
                     const validIdx = Math.max(0, Math.min(dbData.sections.length - 1, savedDraft.activeSectionIndex));
                     setActiveSectionIndex(validIdx);
                   }
-                  if (savedDraft.lockedVideos && typeof savedDraft.lockedVideos === 'object') {
-                    restoredLocked = { ...initialLocked };
-                    Object.keys(savedDraft.lockedVideos).forEach(k => {
-                      if (savedDraft.lockedVideos[k] === false) {
-                        restoredLocked[k] = false;
-                      }
-                    });
-                  }
                 }
               }
             } catch (e) {
               // ignore draft parse errors
             }
           }
-          setLockedVideos(restoredLocked);
+          setLockedVideos(initialLocked);
           
           // O dono nunca precisa do token; respondentes precisam digitar uma única vez
           const isOwner = session?.user && session.user.id === dbData.user_id;
@@ -598,19 +580,6 @@ export default function PublicFormPage({ params }: { params: Promise<{ token: st
                           className="w-full max-h-[500px]"
                           src={currentSection.video_url}
                           controls
-                          onTimeUpdate={(e) => {
-                            const video = e.currentTarget;
-                            const maxTime = maxTimeRef.current[currentSection.id] || 0;
-                            if (video.currentTime > maxTime + 1) {
-                              video.currentTime = maxTime;
-                            } else if (video.currentTime > maxTime) {
-                              maxTimeRef.current[currentSection.id] = video.currentTime;
-                            }
-
-                            if (currentSection.unlock_at_seconds) {
-                              handleVideoTimeUpdate(currentSection.id, video.currentTime, currentSection.unlock_at_seconds);
-                            }
-                          }}
                         />
                       )}
                     </div>

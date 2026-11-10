@@ -91,20 +91,9 @@ export default function PreviewPage({ params }: { params: Promise<{ id: string }
           }
         }
 
-        // Initialize locked videos
+        // Perguntas e seções sempre liberadas imediatamente
         if (formToUse) {
-          const initialLocked: Record<string, boolean> = {};
-          formToUse.sections?.forEach((sec: Section) => {
-            if (sec.unlock_at_seconds) {
-              initialLocked[sec.id] = true;
-            }
-            sec.questions?.forEach((q: Question) => {
-              if (q.type === 'MEDIA_VIDEO' && q.sub_question_template?.unlock_at_seconds) {
-                initialLocked[q.id] = true;
-              }
-            });
-          });
-          setLockedVideos(initialLocked);
+          setLockedVideos({});
         }
       } catch (error) {
         console.error("Erro ao carregar preview:", error);
@@ -373,13 +362,6 @@ export default function PreviewPage({ params }: { params: Promise<{ id: string }
                       controls
                       onTimeUpdate={(e) => {
                         const video = e.currentTarget;
-                        const maxTime = maxTimeRef.current[currentSection.id] || 0;
-                        if (video.currentTime > maxTime + 1) {
-                          video.currentTime = maxTime;
-                        } else if (video.currentTime > maxTime) {
-                          maxTimeRef.current[currentSection.id] = video.currentTime;
-                        }
-
                         if (currentSection.unlock_at_seconds) {
                           handleVideoTimeUpdate(currentSection.id, video.currentTime, currentSection.unlock_at_seconds);
                         }

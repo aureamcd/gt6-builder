@@ -700,13 +700,7 @@ export default function QuestionRenderer({
                   controls
                   playsInline
                   onTimeUpdate={(e) => {
-                    const video = e.currentTarget;
-                    if (video.currentTime > maxTimeRef.current + 1) {
-                      video.currentTime = maxTimeRef.current;
-                    } else if (video.currentTime > maxTimeRef.current) {
-                      maxTimeRef.current = video.currentTime;
-                    }
-                    if (onVideoTimeUpdate) onVideoTimeUpdate(video.currentTime);
+                    if (onVideoTimeUpdate) onVideoTimeUpdate(e.currentTarget.currentTime);
                   }}
                 />
               </div>
